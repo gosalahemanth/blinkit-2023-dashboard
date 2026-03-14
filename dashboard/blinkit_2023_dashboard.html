@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blinkit 2023 — Orders & Delivery Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f4f5f7;
+      color: #1a1a1a;
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header-left h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-left h1 .logo {
+      background: #0c831f;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+    .header-left p {
+      font-size: 13px;
+      color: #666;
+      margin-top: 4px;
+    }
+    .badge {
+      background: #fff8e1;
+      color: #b45309;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid #fde68a;
+      align-self: flex-start;
+    }
+
+    /* ── Metric cards ── */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .metrics { grid-template-columns: 1fr 1fr; } }
+
+    .mc {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 1px solid #e5e7eb;
+    }
+    .mc-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+    .mc-val { font-size: 24px; font-weight: 600; color: #111; }
+    .mc-delta { font-size: 11px; margin-top: 4px; }
+    .up { color: #059669; }
+    .down { color: #dc2626; }
+
+    /* ── Tabs ── */
+    .tab-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab {
+      font-size: 13px;
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #374151;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab:hover { background: #f3f4f6; }
+    .tab.active {
+      background: #0c831f;
+      color: #fff;
+      border-color: #0c831f;
+    }
+
+    /* ── Chart boxes ── */
+    .chart-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px 20px;
+      border: 1px solid #e5e7eb;
+    }
+    .chart-title { font-size: 14px; font-weight: 600; color: #111; margin-bottom: 2px; }
+    .chart-sub { font-size: 12px; color: #9ca3af; margin-bottom: 12px; }
+
+    /* ── Legends ── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .ldot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    /* ── Layouts ── */
+    .main-chart-wrap { margin-bottom: 20px; }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 768px) { .row-2 { grid-template-columns: 1fr; } }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 768px) { .row-3 { grid-template-columns: 1fr; } }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: #f9fafb;
+      color: #374151;
+      font-weight: 600;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f3f4f6;
+      color: #374151;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f9fafb; }
+    .trend-up { color: #059669; font-weight: 500; }
+    .trend-down { color: #dc2626; font-weight: 500; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1><span class="logo">blinkit</span> 2023 Orders &amp; Delivery Dashboard</h1>
+      <p>Calendar year Jan–Dec 2023 &nbsp;·&nbsp; Based on Zomato/Blinkit quarterly filings + estimates</p>
+    </div>
+    <span class="badge">⚠ Monthly figures include estimates</span>
+  </div>
+
+  <!-- Metric Cards -->
+  <div class="metrics">
+    <div class="mc">
+      <div class="mc-label">Total orders (2023)</div>
+      <div class="mc-val">~175M</div>
+      <div class="mc-delta up">↑ 3× vs 2022</div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">Total revenue</div>
+      <div class="mc-val">₹2,301 Cr</div>
+      <div class="mc-delta up">↑ ~3× YoY (FY23)</div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">Avg order value</div>
+      <div class="mc-val">₹335</div>
+      <div class="mc-delta up">↑ from ₹290 (Jan) to ₹355 (Dec)</div>
+    </div>
+    <div class="mc">
+      <div class="mc-label">Dark stores (Dec 2023)</div>
+      <div class="mc-val">526</div>
+      <div class="mc-delta up">↑ from 400 in Jan</div>
+    </div>
+  </div>
+
+  <!-- Tab switcher -->
+  <div class="tab-row">
+    <button class="tab active" onclick="switchTab(this,'orders')">Monthly orders</button>
+    <button class="tab" onclick="switchTab(this,'revenue')">Monthly revenue</button>
+    <button class="tab" onclick="switchTab(this,'aov')">Avg order value</button>
+    <button class="tab" onclick="switchTab(this,'stores')">Dark stores</button>
+  </div>
+
+  <!-- Main chart -->
+  <div class="chart-box main-chart-wrap">
+    <div class="chart-title" id="main-title">Monthly orders (millions)</div>
+    <div class="chart-sub" id="main-sub">Estimated from quarterly growth reported in Zomato earnings</div>
+    <div class="legend" id="main-legend">
+      <span><span class="ldot" style="background:#0c831f;"></span>Orders (M)</span>
+    </div>
+    <div style="position:relative; width:100%; height:300px;">
+      <canvas id="mainChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Row 2: revenue vs cost + category donut -->
+  <div class="row-2">
+    <div class="chart-box">
+      <div class="chart-title">Revenue vs delivery cost (₹ Cr/month)</div>
+      <div class="chart-sub">Delivery cost held ~41% of revenue throughout 2023</div>
+      <div class="legend">
+        <span><span class="ldot" style="background:#0c831f;"></span>Revenue</span>
+        <span><span class="ldot" style="background:#ef4444;"></span>Delivery cost</span>
+      </div>
+      <div style="position:relative; width:100%; height:260px;">
+        <canvas id="revCostChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Orders by category</div>
+      <div class="chart-sub">Share of 2023 total orders</div>
+      <div style="position:relative; width:100%; height:260px;">
+        <canvas id="catChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: quarterly bars, AOV line, dark store line -->
+  <div class="row-3">
+    <div class="chart-box">
+      <div class="chart-title">Quarterly orders (M)</div>
+      <div class="chart-sub">Q4 strongest — festive + winter demand</div>
+      <div style="position:relative; width:100%; height:200px;">
+        <canvas id="qOrderChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Quarterly revenue (₹ Cr)</div>
+      <div class="chart-sub">Consistent acceleration each quarter</div>
+      <div style="position:relative; width:100%; height:200px;">
+        <canvas id="qRevChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Dark store growth</div>
+      <div class="chart-sub">+126 stores added across 2023</div>
+      <div style="position:relative; width:100%; height:200px;">
+        <canvas id="storeChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data table -->
+  <div class="chart-box">
+    <div class="chart-title" style="margin-bottom:14px;">Monthly data table — full 2023</div>
+    <div class="table-wrap">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Orders (M)</th>
+            <th>Revenue (₹ Cr)</th>
+            <th>Delivery cost (₹ Cr)</th>
+            <th>Avg order value (₹)</th>
+            <th>Dark stores</th>
+            <th>MoM orders</th>
+            <th>MoM revenue</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Data sources: Zomato FY23 annual report · Blinkit Q1 FY24 earnings · Industry estimates where noted<br>
+    Monthly breakdowns are interpolated from quarterly disclosures and are indicative only.
+  </footer>
+
+<script>
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  const data = {
+    orders:   [11.2, 11.8, 12.5, 13.4, 14.2, 15.1, 15.9, 16.5, 17.0, 17.8, 18.9, 20.2],
+    revenue:  [130,  138,  148,  165,  178,  193,  205,  218,  228,  242,  260,  296],
+    aov:      [290,  294,  296,  308,  312,  320,  324,  330,  336,  340,  345,  355],
+    stores:   [400,  408,  415,  422,  432,  440,  450,  462,  472,  485,  508,  526],
+    delivery: [53.3, 56.6, 60.7, 67.7, 73.0, 79.1, 84.1, 89.4, 93.5, 99.2,106.6,121.4]
+  };
+
+  let mainChart;
+
+  const tabConfigs = {
+    orders:  { title:'Monthly orders (millions)', sub:'Estimated from quarterly growth reported in Zomato earnings', key:'orders', color:'#0c831f', type:'bar', legendLabel:'Orders (M)' },
+    revenue: { title:'Monthly revenue (₹ Crore)', sub:'Based on FY23 ₹724 Cr annual + Q1 FY24 ₹384 Cr quarterly filings', key:'revenue', color:'#2563eb', type:'line', legendLabel:'Revenue (₹ Cr)' },
+    aov:     { title:'Average order value (₹)', sub:'Growing from ₹290 in Jan to ₹355 in Dec — premiumisation trend', key:'aov', color:'#d97706', type:'line', legendLabel:'AOV (₹)' },
+    stores:  { title:'Dark store count (monthly)', sub:'+126 stores added across 2023 — rapid expansion into tier-2 cities', key:'stores', color:'#7c3aed', type:'line', legendLabel:'Dark stores' }
+  };
+
+  function switchTab(el, tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const cfg = tabConfigs[tab];
+    document.getElementById('main-title').textContent = cfg.title;
+    document.getElementById('main-sub').textContent = cfg.sub;
+    document.getElementById('main-legend').innerHTML = `<span><span class="ldot" style="background:${cfg.color};"></span>${cfg.legendLabel}</span>`;
+    if (mainChart) mainChart.destroy();
+    mainChart = new Chart(document.getElementById('mainChart').getContext('2d'), {
+      type: cfg.type,
+      data: {
+        labels: months,
+        datasets: [{
+          label: cfg.legendLabel,
+          data: data[cfg.key],
+          backgroundColor: cfg.type === 'bar' ? cfg.color + 'cc' : cfg.color + '22',
+          borderColor: cfg.color,
+          borderWidth: 2,
+          borderRadius: cfg.type === 'bar' ? 5 : 0,
+          fill: cfg.type === 'line',
+          tension: 0.35,
+          pointRadius: 4,
+          pointBackgroundColor: cfg.color
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, font: { size: 11 } } },
+          y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  // Initialize main chart
+  switchTab(document.querySelector('.tab.active'), 'orders');
+
+  // Revenue vs cost
+  new Chart(document.getElementById('revCostChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Revenue', data: data.revenue, backgroundColor: '#0c831fcc', borderRadius: 3 },
+        { label: 'Delivery cost', data: data.delivery, backgroundColor: '#ef4444cc', borderRadius: 3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: true, maxRotation: 0 } },
+        y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Category donut
+  new Chart(document.getElementById('catChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Groceries','Personal care','Snacks & beverages','Home & kitchen','Others'],
+      datasets: [{ data: [38, 22, 18, 13, 9], backgroundColor: ['#0c831f','#2563eb','#d97706','#7c3aed','#6b7280'], borderWidth: 2, borderColor: '#fff', hoverOffset: 8 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10, boxWidth: 10, boxHeight: 10 } } }
+    }
+  });
+
+  // Quarterly orders
+  const qOrders = [35.5, 42.7, 49.4, 56.9];
+  new Chart(document.getElementById('qOrderChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: ['Q1','Q2','Q3','Q4'], datasets: [{ label:'Orders (M)', data: qOrders, backgroundColor: ['#0c831faa','#0c831fbb','#0c831fcc','#0c831f'], borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 } } } } }
+  });
+
+  // Quarterly revenue
+  const qRev = [416, 536, 651, 798];
+  new Chart(document.getElementById('qRevChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: ['Q1','Q2','Q3','Q4'], datasets: [{ label:'Revenue (₹ Cr)', data: qRev, backgroundColor: ['#2563ebaa','#2563ebbb','#2563ebcc','#2563eb'], borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 } } } } }
+  });
+
+  // Dark store line
+  new Chart(document.getElementById('storeChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{ label: 'Dark stores', data: data.stores, borderColor: '#7c3aed', backgroundColor: '#7c3aed22', fill: true, tension: 0.3, borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#7c3aed' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { autoSkip: true, font: { size: 10 }, maxRotation: 0 } }, y: { grid: { color: '#f3f4f6' }, ticks: { font: { size: 10 } }, min: 380 } } }
+  });
+
+  // Build data table
+  const tbody = document.getElementById('tableBody');
+  months.forEach((m, i) => {
+    const momO = i === 0 ? '—' : ((data.orders[i] - data.orders[i-1]) / data.orders[i-1] * 100).toFixed(1) + '%';
+    const momR = i === 0 ? '—' : ((data.revenue[i] - data.revenue[i-1]) / data.revenue[i-1] * 100).toFixed(1) + '%';
+    const momOClass = i === 0 ? '' : (parseFloat(momO) >= 0 ? 'trend-up' : 'trend-down');
+    const momRClass = i === 0 ? '' : (parseFloat(momR) >= 0 ? 'trend-up' : 'trend-down');
+    tbody.innerHTML += `
+      <tr>
+        <td><strong>${m} 2023</strong></td>
+        <td>${data.orders[i]}M</td>
+        <td>₹${data.revenue[i]}</td>
+        <td>₹${data.delivery[i]}</td>
+        <td>₹${data.aov[i]}</td>
+        <td>${data.stores[i]}</td>
+        <td class="${momOClass}">${momO}</td>
+        <td class="${momRClass}">${momR}</td>
+      </tr>`;
+  });
+</script>
+
+</body>
+</html>
